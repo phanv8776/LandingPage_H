@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title th:text="${product.productName} + ' - Endless Horizon'">Chi tiết sản phẩm</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css" />
+    <script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+        /* ... (Giữ nguyên toàn bộ CSS bạn đã viết) ... */
+        @import url("https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@300;400&family=Oswald:wght@500;700&display=swap");
+        :root { --dark-bg: #0a0a0f; --dark-accent: #c8ff47; --card-border: rgba(200, 255, 71, 0.2); --font-display: "Bebas Neue", sans-serif; --font-mono: "DM Mono", monospace; }
+        body { background: var(--dark-bg); color: #e8e4d9; font-family: var(--font-mono); margin: 0; overflow-x: hidden; }
+        #webgl_canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: -1; pointer-events: none; display: block; }
+        nav { display: flex; justify-content: center; gap: 3rem; padding: 2rem; position: sticky; top: 0; z-index: 10; background: rgba(10, 10, 15, 0.7); backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px); border-bottom: 1px solid var(--card-border); }
+        nav a { color: #fff; text-decoration: none; font-family: var(--font-display); font-size: 1.5rem; letter-spacing: 2px; transition: 0.3s; text-transform: uppercase; }
+        nav a:hover, nav a.active { color: var(--dark-accent); text-shadow: 0 0 10px var(--dark-accent); }
+        .product-detail-container { display: grid; grid-template-columns: 1.2fr 1fr; gap: 4rem; padding: 4rem 8%; max-width: 1400px; margin: 0 auto; position: relative; z-index: 5; align-items: start; }
+        .image-gallery {
+            position: sticky;
+            top: 10rem;
+            width: 100%;
+            /* KHÓA chiều rộng lại để mũi tên bám sát vào ảnh */
+            max-width: 700px;
+            margin: 0 auto;
+        }
+        .image-gallery img { width: 100%; border-radius: 20px; border: 1px solid var(--card-border); box-shadow: 0 0 40px rgba(0, 0, 0, 0.5); object-fit: cover; }
+        .info-panel { display: flex; flex-direction: column; }
+        .info-panel h1 { font-family: var(--font-display); font-size: 4.5rem; line-height: 0.85; margin-bottom: 1.5rem; color: #fff; text-transform: uppercase; }
+        .price-tag { font-size: 2.2rem; color: var(--dark-accent); margin-bottom: 2rem; font-family: var(--font-display); }
+        .description-text { font-size: 0.85rem; line-height: 1.8; color: rgba(232, 228, 217, 0.7); margin-bottom: 3rem; text-align: justify; }
+        .action-btn { display: block; width: 100%; padding: 1.5rem; background: transparent; border: 1px solid var(--dark-accent); color: var(--dark-accent); text-align: center; text-decoration: none; font-family: var(--font-display); font-size: 1.8rem; transition: 0.4s; cursor: pointer; text-transform: uppercase; margin-bottom: 4rem; }
+        .action-btn:hover { background: var(--dark-accent); color: #000; box-shadow: 0 0 30px var(--dark-accent); }
+        .full-specs { padding-top: 2rem; border-top: 1px solid var(--card-border); }
+        .specs-title { font-family: var(--font-display); font-size: 2rem; color: var(--dark-accent); margin-bottom: 2rem; letter-spacing: 2px; }
+        .specs-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+        .specs-table tr { border-bottom: 1px solid rgba(255,255,255,0.05); }
+        .specs-table td { padding: 1.2rem 0; }
+        .specs-table td:first-child { color: var(--dark-accent); width: 45%; text-transform: uppercase; letter-spacing: 1px; }
+        .specs-table td:last-child { color: #fff; text-align: right; }
+        @media (max-width: 900px) { .product-detail-container { grid-template-columns: 1fr; } .info-panel h1 { font-size: 3.5rem; } .image-gallery { position: relative; top: 0; margin-bottom: 2rem; } }
+        .swal2-input, .swal2-textarea { background: rgba(255, 255, 255, 0.05) !important; border: 1px solid rgba(200, 255, 71, 0.2) !important; color: #fff !important; border-radius: 5px !important; }
+        .swal2-input:focus, .swal2-textarea:focus { border-color: #c8ff47 !important; box-shadow: 0 0 10px rgba(200, 255, 71, 0.3) !important; }
+        .my-popup-border { border: 1px solid #c8ff47 !important; box-shadow: 0 0 30px rgba(0, 0, 0, 0.5) !important; }
+        .my-swal-title { font-family: 'Bebas Neue', sans-serif !important; font-size: 2rem !important; letter-spacing: 2px; }
+        .order-popup-custom { border: 1px solid rgba(200, 255, 71, 0.3) !important; backdrop-filter: blur(15px) !important; border-radius: 15px !important; }
+        .order-input { background: rgba(255, 255, 255, 0.05) !important; border: 1px solid rgba(255, 255, 255, 0.1) !important; color: #fff !important; font-size: 0.9rem !important; margin: 5px 0 15px 0 !important; width: 100% !important; }
+        .order-input:focus { border-color: #c8ff47 !important; box-shadow: 0 0 10px rgba(200, 255, 71, 0.2) !important; }
+        .order-confirm-btn { color: #000 !important; font-weight: bold !important; text-transform: uppercase !important; }
+        @media (max-width: 600px) { .swal2-popup { width: 95% !important; } }
+        .mySwiper {
+            width: 100%;
+            position: relative; /* Đảm bảo nút bấm căn theo khung này */
+            border-radius: 20px;
+            overflow: hidden;
+        }
+        .swiper-slide img { width: 100%; aspect-ratio: 16/9; object-fit: cover; display: block;max-height: 500px; }
+
+        /* Hiện 2 mũi tên và đổi màu */
+        .swiper-button-next, .swiper-button-prev {
+            color: var(--dark-accent) !important;
+            /* Đưa nút vào trong ảnh một chút */
+            margin: 0 10px;
+            transform: scale(0.6); /* Thu nhỏ lại cho tinh tế */
+            transition: 0.3s;
+        }
+        .swiper-pagination-bullet-active { background: var(--dark-accent) !important; }
+        .swiper-button-next:hover,
+        .swiper-button-prev:hover {
+            text-shadow: 0 0 10px var(--dark-accent)}
+        /* Media Query cho Mobile (Dưới 900px) */
+        @media (max-width: 900px) {
+            .product-detail-container {
+                display: flex;
+                flex-direction: column; /* Chuyển sang hàng dọc */
+                padding: 1.5rem; /* Giảm padding cho đỡ chiếm diện tích */
+                gap: 2rem;
+            }
+
+            .image-gallery {
+                position: relative;
+                top: 0;
+                width: 100%;
+                max-width: 100%; /* Cho phép ảnh to hết cỡ chiều ngang mobile */
+                margin-bottom: 1rem;
+            }
+
+            .info-panel h1 {
+                font-size: 2.5rem; /* Giảm size chữ tiêu đề cho vừa màn hình */
+                line-height: 1.1;
+            }
+
+            .action-btn {
+                padding: 1rem;
+                font-size: 1.4rem; /* Giảm size chữ nút bấm */
+            }
+
+            /* Bảng thông số kỹ thuật */
+            .specs-table tr {
+                display: flex;
+                justify-content: space-between;
+                padding: 0.8rem 0;
+            }
+
+            .specs-table td {
+                font-size: 0.75rem; /* Chữ nhỏ lại cho vừa 1 dòng */
+            }
+
+            /* Ẩn bớt 2 mũi tên trên mobile vì người dùng thường vuốt tay (Swipe) */
+            .swiper-button-next, .swiper-button-prev {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<canvas id="webgl_canvas"></canvas>
+
+<nav>
+    <a th:href="@{/}">Trang chủ</a>
+    <a href="#" class="active">Sản phẩm</a>
+    <a th:href="@{/home/index#s3}">Hỗ trợ</a>
+</nav>
+
+<main class="product-detail-container">
+    <div class="image-gallery">
+        <div class=" mySwiper">
+            <div class="swiper-wrapper">
+                <div class="swiper-slide" th:each="url : ${product.imageUrls}">
+                    <img th:src="${url}" th:alt="${product.productName}">
+                </div>
+                <div class="swiper-slide" th:if="${#lists.isEmpty(product.imageUrls)}">
+                    <img th:src="${product.image}" th:alt="${product.productName}">
+                </div>
+            </div>
+            <div class="swiper-button-next"></div>
+            <div class="swiper-button-prev"></div>
+            <div class="swiper-pagination"></div>
+        </div>
+    </div>
+
+    <div class="info-panel">
+        <div style="color: var(--dark-accent); font-size: 0.7rem; letter-spacing: 0.4em; margin-bottom: 1rem;" th:text="${product.categoryName != null ? product.categoryName : 'SMART HOME'}">CATEGORY</div>
+        <h1 th:text="${product.productName}">PRODUCT NAME</h1>
+        <div class="price-tag"><span th:text="${#numbers.formatDecimal(product.price, 0, 'COMMA', 0, 'POINT')}"></span> VNĐ</div>
+        <div class="description-text" th:text="${product.shortDescription != null ? product.shortDescription : 'Sản phẩm tiện ích thông minh cho không gian sống hiện đại, tích hợp công nghệ tiên tiến nhất.'}">Mô tả sản phẩm...</div>
+        <button class="action-btn" id="btnOrder" th:data-id="${product.productId}" th:data-name="${product.productName}" th:data-price="${product.price}">MUA NGAY TRẢI NGHIỆM</button>
+        <div class="full-specs">
+            <div class="specs-title">THÔNG SỐ CHI TIẾT</div>
+            <table class="specs-table">
+                <tr><td>Thương hiệu</td><td th:text="${product.brand != null ? product.brand : 'Đang cập nhật'}"></td></tr>
+                <tr><td>Công suất tiêu thụ</td><td th:text="${product.power != null ? product.power : 'Đang cập nhật'}"></td></tr>
+                <tr><td>Độ ồn vận hành</td><td th:text="${product.noiseLevel != null ? product.noiseLevel : 'Đang cập nhật'}"></td></tr>
+                <tr><td>Diện tích sử dụng</td><td th:text="${product.area != null ? product.area : 'Đang cập nhật'}"></td></tr>
+                <tr><td>Kích thước thiết bị</td><td th:text="${product.dimensions != null ? product.dimensions : 'Đang cập nhật'}"></td></tr>
+                <tr><td>Thời gian bảo hành</td><td th:text="${product.warranty != null ? product.warranty : 'Đang cập nhật'}"></td></tr>
+            </table>
+        </div>
+    </div>
+</main>
+
+<script>
+    // 1. WEBGL Background (Giữ nguyên)
+    function initSea() {
+        const canvas = document.getElementById("webgl_canvas");
+        const gl = canvas.getContext("webgl", { alpha: true, preserveDrawingBuffer: true });
+        if (!gl) return;
+        const vs = `attribute vec2 a; void main() { gl_Position = vec4(a, 0.0, 1.0); }`;
+        const fs = `precision mediump float; uniform vec2 uR; uniform float uT; void main() { vec2 uv = gl_FragCoord.xy / uR.xy; float wave = sin(uv.x * 10.0 + uT) * 0.02; vec3 col = mix(vec3(0.04, 0.05, 0.1), vec3(0.08, 0.12, 0.2), uv.y + wave); gl_FragColor = vec4(col, 1.0); }`;
+        function createS(gl, t, src) { const sh = gl.createShader(t); gl.shaderSource(sh, src); gl.compileShader(sh); return sh; }
+        const prog = gl.createProgram();
+        gl.attachShader(prog, createS(gl, gl.VERTEX_SHADER, vs));
+        gl.attachShader(prog, createS(gl, gl.FRAGMENT_SHADER, fs));
+        gl.linkProgram(prog); gl.useProgram(prog);
+        const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+        const ap = gl.getAttribLocation(prog, "a"); gl.enableVertexAttribArray(ap); gl.vertexAttribPointer(ap, 2, gl.FLOAT, false, 0, 0);
+        const uR = gl.getUniformLocation(prog, "uR"); const uTi = gl.getUniformLocation(prog, "uT");
+        function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; gl.viewport(0, 0, canvas.width, canvas.height); gl.uniform2f(uR, canvas.width, canvas.height); }
+        window.addEventListener('resize', resize); resize();
+        function render(now) { gl.uniform1f(uTi, now * 0.001); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); requestAnimationFrame(render); }
+        requestAnimationFrame(render);
+    }
+    document.addEventListener('DOMContentLoaded', initSea);
+
+    // 2. Hàm thông báo thành công (Bổ sung hàm này)
+    function showSuccessNotification() {
+        Swal.fire({
+            title: 'THÀNH CÔNG!',
+            text: 'Đơn hàng của bạn đã được ghi nhận thành công.',
+            icon: 'success',
+            background: 'rgba(10, 10, 15, 0.9)',
+            color: '#fff',
+            confirmButtonColor: '#c8ff47',
+            confirmButtonText: 'TUYỆT VỜI',
+            customClass: { popup: 'order-popup-custom' }
+        });
+    }
+
+    // 3. Xử lý đặt hàng
+    document.getElementById('btnOrder').addEventListener('click', function() {
+        const productId = this.getAttribute('data-id');
+        const productName = this.getAttribute('data-name');
+        const productPrice = parseFloat(this.getAttribute('data-price'));
+
+        Swal.fire({
+            title: 'XÁC NHẬN ĐẶT HÀNG',
+            width: '600px',
+            html: `
+            <div style="text-align: left; font-family: 'DM Mono', monospace; color: #fff;">
+                <p style="color: #c8ff47; font-size: 1.1rem; margin-bottom: 5px;">${productName}</p>
+                <p style="font-size: 0.8rem; margin-bottom: 20px; opacity: 0.8;">Đơn giá: ${productPrice.toLocaleString()} VNĐ</p>
+                <label style="font-size: 0.7rem; color: #c8ff47;">HỌ VÀ TÊN</label>
+                <input id="swal-name" class="swal2-input order-input" placeholder="Nhập tên của bạn...">
+                <label style="font-size: 0.7rem; color: #c8ff47;">SỐ ĐIỆN THOẠI</label>
+              <input id="swal-phone" type="tel" class="swal2-input order-input"
+                       oninput="this.value = this.value.replace(/[^0-9]/g, '')"
+                       placeholder="Nhập số điện thoại...">
+                <div style="display: flex; gap: 20px; align-items: center; margin: 15px 0;">
+                    <div style="flex: 1;">
+                        <label style="font-size: 0.7rem; color: #c8ff47;">SỐ LƯỢNG</label>
+                        <input id="swal-qty" type="number" class="swal2-input order-input"
+                           value="1" min="1"
+                           oninput="this.value = this.value.replace(/[^0-9]/g, ''); if(this.value.length > 0 && this.value < 1) this.value = 1;">
+                    </div>
+                    <div style="flex: 1; text-align: right;">
+                        <label style="font-size: 0.7rem; color: #c8ff47;">TỔNG THANH TOÁN</label>
+                        <div id="total-price" style="font-size: 1.4rem; color: #fff; font-weight: bold;">${productPrice.toLocaleString()} VNĐ</div>
+                    </div>
+                </div>
+                <label style="font-size: 0.7rem; color: #c8ff47;">ĐỊA CHỈ GIAO HÀNG</label>
+                <textarea id="swal-address" class="swal2-textarea order-input" placeholder="Số nhà, tên đường..."></textarea>
+            </div>`,
+            background: 'rgba(10, 10, 15, 0.85)',
+            backdrop: `rgba(0,0,0,0.4) blur(5px)`,
+            showCancelButton: true,
+            confirmButtonText: 'HOÀN TẤT ĐẶT HÀNG',
+            cancelButtonText: 'HỦY',
+            confirmButtonColor: '#c8ff47',
+            customClass: { popup: 'order-popup-custom', confirmButton: 'order-confirm-btn' },
+            didOpen: () => {
+                const qtyInput = document.getElementById('swal-qty');
+                const totalDisplay = document.getElementById('total-price');
+                qtyInput.addEventListener('input', () => {
+                    let qty = parseInt(qtyInput.value) || 1;
+                    if (qty < 1) qty = 1;
+                    totalDisplay.innerText = (qty * productPrice).toLocaleString() + ' VNĐ';
+                });
+            },
+            preConfirm: () => {
+                const name = document.getElementById('swal-name').value;
+                const phone = document.getElementById('swal-phone').value;
+                const address = document.getElementById('swal-address').value;
+                const qty = document.getElementById('swal-qty').value;
+
+                // Regex kiểm tra chỉ chứa số
+                const phoneRegex = /^[0-9]+$/;
+
+                if (!name || !phone || !address) {
+                    Swal.showValidationMessage('Vui lòng nhập đầy đủ thông tin!');
+                    return false;
+                }
+
+                // Kiểm tra số điện thoại
+                if (!phoneRegex.test(phone)) {
+                    Swal.showValidationMessage('Số điện thoại chỉ được chứa các con số!');
+                    return false;
+                }
+
+                if (phone.length < 10 || phone.length > 11) {
+                    Swal.showValidationMessage('Số điện thoại phải có 10 hoặc 11 chữ số!');
+                    return false;
+                }
+                // Validate số lượng: Phải là số và >= 1
+                if (isNaN(qty) || qty < 1) {
+                    Swal.showValidationMessage('Số lượng phải là con số và ít nhất là 1!');
+                    return false;
+                }
+
+                return { productId, name, phone, address, qty };
+            }
+        }).then((result) => {
+            if (result.isConfirmed) {
+                const orderData = {
+                    productId: result.value.productId,
+                    fullName: result.value.name,
+                    phoneNumber: result.value.phone,
+                    shippingAddress: result.value.address,
+                    quantity: parseInt(result.value.qty),
+                    note: ""
+                };
+
+                fetch('/api/orders/place', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(orderData)
+                })
+                    .then(async response => {
+                        // Xử lý cả phản hồi String hoặc JSON từ Server
+                        if (response.ok) {
+                            showSuccessNotification();
+                        } else {
+                            const err = await response.text();
+                            Swal.fire('LỖI!', err || 'Không thể đặt hàng.', 'error');
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error:', error);
+                        Swal.fire('LỖI!', 'Có lỗi kết nối mạng.', 'error');
+                    });
+            }
+        });
+    });
+    document.addEventListener('DOMContentLoaded', function() {
+        new Swiper(".mySwiper", {
+            loop: true,
+            navigation: {
+                nextEl: ".swiper-button-next",
+                prevEl: ".swiper-button-prev",
+            },
+            pagination: {
+                el: ".swiper-pagination",
+                clickable: true,
+            },
+        });
+    });
+</script>
+</body>
+</html>
